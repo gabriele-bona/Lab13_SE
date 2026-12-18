@@ -1,3 +1,5 @@
+import copy
+
 import networkx as nx
 
 from database.DAO import DAO
@@ -8,6 +10,8 @@ class Model:
         self._lista_geni = []
         self._dizionario_geni = {}
         self._grafo = None
+        self.costo_migliore = 0
+        self.cammino_migliore = []
 
 
     # Legge i geni dal database, solo la prima volta
@@ -50,4 +54,20 @@ class Model:
         :return: una tupla (cammino, costo), dove cammino è una lista di Gene.
                  Se non si può percorrere alcun arco, ([gene_sorgente], 0).
         """
-        # TODO
+        self.costo_migliore = 0
+        self.cammino_migliore = [gene_sorgente]
+        self.ricorsione([gene_sorgente], 0, soglia)
+        return self.cammino_migliore, self.costo_migliore
+
+    def ricorsione(self, parziale, costo_corrente, soglia):
+        ultimo_nodo = parziale[-1]
+        if costo_corrente > self.costo_migliore:
+            self.costo_migliore = costo_corrente
+            self.cammino_migliore = copy.deepcopy(parziale)
+        for vicino in self._grafo.neighbors(ultimo_nodo):
+            if vicino not in parziale:
+                peso = self._grafo[ultimo_nodo][vicino]["correlazione"]
+                if peso > soglia:
+                    parziale.append(vicino)
+                    self.ricorsione(parziale, costo_corrente + peso, soglia)
+                    parziale.pop()
